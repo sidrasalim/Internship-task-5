@@ -1,0 +1,116 @@
+<!doctype html><html><head><meta charset='utf-8'><title>Task 5 EDA Notebook</title>
+<style>body{font-family:Arial,sans-serif;max-width:900px;margin:32px auto;padding:0 18px;line-height:1.5}
+pre{background:#f4f4f4;padding:14px;border-radius:8px;overflow-x:auto}h1,h2{color:#243b53}
+.cell{margin:18px 0;padding:14px;border:1px solid #ddd;border-radius:8px}</style></head><body>
+<h1>Task 5: Exploratory Data Analysis (EDA) — Retail Sales</h1>
+<p>Readable HTML copy of the notebook. The editable Jupyter Notebook file is also included.</p>
+<div class='cell'><pre># Task 5: Exploratory Data Analysis (EDA) — Retail Sales
+
+**Objective:** Extract insights using visual and statistical exploration.
+
+**Dataset:** `retail_sales_eda_dataset.csv`, an original, reproducible practice dataset generated for this task because the brief permits a relevant dataset of our own. It contains 600 order records with product category, region, payment method, unit price, quantity, discount, order date and sales.
+
+**Tools:** Python, Pandas, Matplotlib and Seaborn.
+
+&gt; The dataset is synthetic and is intended for demonstrating EDA techniques. It does not represent actual customer transactions.
+</pre></div>
+<div class='cell'><pre># If required, install dependencies in a notebook cell:
+# %pip install pandas matplotlib seaborn
+
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+df = pd.read_csv(&quot;retail_sales_eda_dataset.csv&quot;, parse_dates=[&quot;Order_Date&quot;])
+df.head()
+</pre></div>
+<div class='cell'><pre>## 1. Initial inspection</pre></div>
+<div class='cell'><pre>print(&quot;Shape:&quot;, df.shape)
+df.info()
+</pre></div>
+<div class='cell'><pre>df.describe(include=&quot;all&quot;).T
+</pre></div>
+<div class='cell'><pre>print(&quot;Missing values by column:&quot;)
+print(df.isna().sum())
+print(&quot;\\nCategory counts:&quot;)
+print(df[&quot;Category&quot;].value_counts())
+</pre></div>
+<div class='cell'><pre>## 2. Data cleaning</pre></div>
+<div class='cell'><pre># Work on a copy. Fill categorical missing values with the mode
+# and the numeric discount field with its median.
+eda = df.copy()
+eda[&quot;Region&quot;] = eda[&quot;Region&quot;].fillna(eda[&quot;Region&quot;].mode()[0])
+eda[&quot;Discount_Percent&quot;] = eda[&quot;Discount_Percent&quot;].fillna(eda[&quot;Discount_Percent&quot;].median())
+
+# Check duplicate order identifiers and data types.
+print(&quot;Duplicate Order_ID values:&quot;, eda[&quot;Order_ID&quot;].duplicated().sum())
+print(eda.isna().sum())
+</pre></div>
+<div class='cell'><pre>## 3. Univariate analysis</pre></div>
+<div class='cell'><pre># Sales histogram
+plt.figure(figsize=(8, 4))
+sns.histplot(eda[&quot;Sales&quot;], bins=25, kde=True)
+plt.title(&quot;Distribution of Order Sales&quot;)
+plt.xlabel(&quot;Sales&quot;)
+plt.tight_layout()
+plt.show()
+
+# Boxplot
+plt.figure(figsize=(8, 4))
+sns.boxplot(data=eda, x=&quot;Category&quot;, y=&quot;Sales&quot;)
+plt.title(&quot;Sales by Product Category&quot;)
+plt.xticks(rotation=15)
+plt.tight_layout()
+plt.show()
+</pre></div>
+<div class='cell'><pre>**Observation:** Sales are spread across a wide range because order value depends on product price and quantity. The boxplot helps compare medians, spread and potential unusually high-value orders across categories.</pre></div>
+<div class='cell'><pre>## 4. Bivariate analysis</pre></div>
+<div class='cell'><pre>plt.figure(figsize=(8, 4))
+sns.scatterplot(data=eda, x=&quot;Quantity&quot;, y=&quot;Sales&quot;, hue=&quot;Category&quot;, alpha=0.7)
+plt.title(&quot;Quantity vs Sales&quot;)
+plt.tight_layout()
+plt.show()
+
+category_summary = eda.groupby(&quot;Category&quot;)[&quot;Sales&quot;].agg([&quot;count&quot;, &quot;mean&quot;, &quot;sum&quot;]).sort_values(&quot;sum&quot;, ascending=False)
+display(category_summary)
+</pre></div>
+<div class='cell'><pre>**Observation:** Sales generally rise as quantity increases, although the strength of the relationship varies because unit prices and discounts differ. Category summaries identify which product groups contribute most to revenue.</pre></div>
+<div class='cell'><pre>## 5. Multivariate analysis and correlation</pre></div>
+<div class='cell'><pre>numeric = eda.select_dtypes(include=&quot;number&quot;)
+corr = numeric.corr()
+plt.figure(figsize=(8, 6))
+sns.heatmap(corr, annot=True, cmap=&quot;coolwarm&quot;, center=0, fmt=&quot;.2f&quot;)
+plt.title(&quot;Correlation Heatmap&quot;)
+plt.tight_layout()
+plt.show()
+
+sns.pairplot(eda[[&quot;Unit_Price&quot;, &quot;Quantity&quot;, &quot;Discount_Percent&quot;, &quot;Sales&quot;]].dropna())
+plt.show()
+</pre></div>
+<div class='cell'><pre>**Observation:** The heatmap summarizes pairwise linear correlations among numeric variables. Sales is expected to have a positive relationship with both unit price and quantity because these contribute directly to order value. Correlation does not prove causation, and the pairplot shows distributions and pairwise patterns.</pre></div>
+<div class='cell'><pre>## 6. Time-based trend</pre></div>
+<div class='cell'><pre>eda[&quot;Order_Date&quot;] = pd.to_datetime(eda[&quot;Order_Date&quot;])
+monthly_sales = eda.groupby(eda[&quot;Order_Date&quot;].dt.to_period(&quot;M&quot;))[&quot;Sales&quot;].sum()
+monthly_sales.plot(marker=&quot;o&quot;, figsize=(8, 4), title=&quot;Monthly Sales Trend&quot;)
+plt.xlabel(&quot;Month&quot;)
+plt.ylabel(&quot;Total sales&quot;)
+plt.tight_layout()
+plt.show()
+</pre></div>
+<div class='cell'><pre>**Observation:** Monthly totals vary over the year. With a single year of synthetic records, this chart demonstrates how time-based aggregation can reveal peaks and quieter periods; it should not be treated as a real market forecast.</pre></div>
+<div class='cell'><pre>## 7. Summary of findings</pre></div>
+<div class='cell'><pre>print(&quot;Total sales:&quot;, round(eda[&quot;Sales&quot;].sum(), 2))
+print(&quot;Average order sales:&quot;, round(eda[&quot;Sales&quot;].mean(), 2))
+print(&quot;Median order sales:&quot;, round(eda[&quot;Sales&quot;].median(), 2))
+print(&quot;\\nSales by category:&quot;)
+print(eda.groupby(&quot;Category&quot;)[&quot;Sales&quot;].sum().sort_values(ascending=False))
+</pre></div>
+<div class='cell'><pre>### Conclusion
+This EDA workflow demonstrates data inspection, missing-value treatment, descriptive statistics, value counts, univariate plots, bivariate plots, a pairplot, a correlation heatmap and a time trend. The main practical lesson is to combine summary statistics with visual exploration, then explain each chart in the context of the dataset.
+
+### Limitations
+- The data is synthetic, not collected from a real business.
+- Patterns are illustrative and should not be used for business decisions.
+- Correlation indicates association, not causation.
+</pre></div>
+</body></html>
